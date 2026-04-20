@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Favorite Celebrity</title>
+    <style>
+        :root {
+            --gold: #ffd700;
+            --dark: #1a1a1a;
+            --glass: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--dark);
+            color: white;
+            margin: 0;
+            text-align: center;
+        }
+
+        /* Banner Section */
+        #top-banner {
+            width: 100%;
+            height: 250px;
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            border-bottom: 4px solid var(--gold);
+        }
+
+        .banner-text {
+            background: rgba(0,0,0,0.7);
+            padding: 10px 20px;
+            margin-bottom: 10px;
+        }
+
+        /* Tournament Container */
+        .container {
+            padding: 20px;
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .timer-display {
+            font-size: 1.5rem;
+            color: var(--gold);
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        /* Grid for 12 Boxes */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .box {
+            background: var(--glass);
+            border: 1px solid #444;
+            padding: 15px;
+            border-radius: 10px;
+            transition: 0.3s;
+        }
+
+        .box img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+
+        .stats { margin: 10px 0; font-size: 0.9rem; }
+        
+        button {
+            background: var(--gold);
+            border: none;
+            padding: 8px 15px;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 5px;
+        }
+
+        /* Admin Panel */
+        #admin-panel {
+            display: none;
+            background: #222;
+            padding: 20px;
+            border: 2px dashed var(--gold);
+            margin-top: 50px;
+        }
+
+        input {
+            padding: 8px;
+            margin: 5px;
+            width: 80%;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="top-banner" style="background-image: url('https://via.placeholder.com/1200x250?text=Winner+Banner');">
+        <div class="banner-text">
+            <h1 id="banner-title">Current Leaderboard</h1>
+            <p>Prize: <strong>P 50k Peytos</strong></p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="timer-display" id="main-timer">Round Time Remaining: 72:00:00</div>
+        
+        <div class="grid" id="celebrity-grid">
+            </div>
+
+        <hr style="margin-top: 50px; border: 0.5px solid #333;">
+        
+        <div id="admin-login">
+            <input type="password" id="pass-input" placeholder="Enter Admin Password">
+            <button onclick="checkPass()">Login to Settings</button>
+        </div>
+
+        <div id="admin-panel">
+            <h2>Admin Dashboard</h2>
+            <h3>Update Banner</h3>
+            <input type="text" id="banner-url" placeholder="Banner Image URL">
+            <button onclick="updateBanner()">Update Banner</button>
+            
+            <h3>Update Celebrity Boxes</h3>
+            <select id="box-select">
+                </select>
+            <input type="text" id="celeb-img-url" placeholder="Celebrity Image URL">
+            <input type="text" id="celeb-shopee" placeholder="Shopee Link">
+            <button onclick="updateBox()">Update Box</button>
+            
+            <h3>Tournament Control</h3>
+            <button onclick="setRound(3)">Start Qualifiers (3 Days)</button>
+            <button onclick="setRound(2)">Start Semi-Finals (2 Days)</button>
+            <button onclick="setRound(1)">Start Grand Finale (24 Hours)</button>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_PASS = "Admin123";
+        let celebData = JSON.parse(localStorage.getItem('celebData')) || Array(12).fill({
+            img: 'https://via.placeholder.com/250',
+            likes: 0,
+            points: 0,
+            shopee: '#'
+        });
+
+        // Initialize Boxes
+        function renderGrid() {
+            const grid = document.getElementById('celebrity-grid');
+            const select = document.getElementById('box-select');
+            grid.innerHTML = '';
+            select.innerHTML = '';
+
+            celebData.forEach((data, i) => {
+                grid.innerHTML += `
+                    <div class="box">
+                        <img src="${data.img}" alt="Celeb ${i+1}">
+                        <div class="stats">
+                            Likes: ${data.likes} | Points: ${data.points}
+                        </div>
+                        <button onclick="addLike(${i})">❤️ Like</button>
+                        <button onclick="buyItem(${i})" style="background:#ee4d2d; color:white;">🛍️ Buy (+30k)</button>
+                        <br><br>
+                        <a href="${data.shopee}" target="_blank" style="color:cyan; font-size: 0.7rem;">Shopee Link</a>
+                    </div>
+                `;
+                select.innerHTML += `<option value="${i}">Box ${i+1}</option>`;
+            });
+        }
+
+        // Logic Functions
+        function checkPass() {
+            if(document.getElementById('pass-input').value === ADMIN_PASS) {
+                document.getElementById('admin-panel').style.display = 'block';
+                document.getElementById('admin-login').style.display = 'none';
+            } else {
+                alert("Wrong Password!");
+            }
+        }
+
+        function addLike(index) {
+            celebData[index].likes++;
+            saveAndRefresh();
+        }
+
+        function buyItem(index) {
+            celebData[index].points += 30000;
+            saveAndRefresh();
+            alert("30,000 Points Added via Shopee Purchase!");
+        }
+
+        function updateBox() {
+            const index = document.getElementById('box-select').value;
+            celebData[index].img = document.getElementById('celeb-img-url').value;
+            celebData[index].shopee = document.getElementById('celeb-shopee').value;
+            saveAndRefresh();
+        }
+
+        function updateBanner() {
+            const url = document.getElementById('banner-url').value;
+            document.getElementById('top-banner').style.backgroundImage = `url('${url}')`;
+        }
+
+        function setRound(days) {
+            let hours = days * 24;
+            document.getElementById('main-timer').innerText = `Round Time Remaining: ${hours}:00:00`;
+        }
+
+        function saveAndRefresh() {
+            localStorage.setItem('celebData', JSON.stringify(celebData));
+            renderGrid();
+        }
+
+        renderGrid();
+    </script>
+</body>
+</html>
+
